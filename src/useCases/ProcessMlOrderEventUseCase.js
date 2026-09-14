@@ -48,7 +48,7 @@ function resolveItemPhotoUrl(mlItemResponse) {
 }
 
 function getFailureStatusFromAck(ackStatus) {
-  return ackStatus === 500 ? 'FAILED_TRANSIENT' : 'FAILED_PERMANENT';
+  return [409, 429, 500].includes(Number(ackStatus)) ? 'FAILED_TRANSIENT' : 'FAILED_PERMANENT';
 }
 
 class ProcessMlOrderEventUseCase {
@@ -262,7 +262,7 @@ class ProcessMlOrderEventUseCase {
       });
       return duplicate
         ? { ackStatus: 204, traceId, orderId, duplicate: true }
-        : { ackStatus: 500, traceId, orderId, retryable: true };
+        : { ackStatus: env.inflightOrderRetryStatus, traceId, orderId, retryable: true };
     }
 
     log.debug({

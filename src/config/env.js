@@ -3,6 +3,11 @@ function parseIntOrDefault(value, defaultValue) {
   return Number.isNaN(parsed) ? defaultValue : parsed;
 }
 
+function parseRetryStatusOrDefault(value, defaultValue) {
+  const parsed = parseIntOrDefault(value, defaultValue);
+  return [409, 429, 500].includes(parsed) ? parsed : defaultValue;
+}
+
 const env = {
   port: parseIntOrDefault(process.env.PORT, 8080),
   logLevel: process.env.LOG_LEVEL || 'info',
@@ -32,6 +37,7 @@ const env = {
   processTotalBudgetMs: parseIntOrDefault(process.env.PROCESS_TOTAL_BUDGET_MS, 10000),
   processingLeaseMs: parseIntOrDefault(process.env.PROCESSING_LEASE_MS, 30000),
   processingLockTtlSeconds: parseIntOrDefault(process.env.PROCESSING_LOCK_TTL_SECONDS, 600),
+  inflightOrderRetryStatus: parseRetryStatusOrDefault(process.env.INFLIGHT_ORDER_RETRY_STATUS, 500),
   stockCircuitFailureThreshold: parseIntOrDefault(process.env.STOCK_CIRCUIT_FAILURE_THRESHOLD, 5),
   stockCircuitWindowMs: parseIntOrDefault(process.env.STOCK_CIRCUIT_WINDOW_MS, 30000),
   stockCircuitOpenDurationMs: parseIntOrDefault(process.env.STOCK_CIRCUIT_OPEN_DURATION_MS, 25000),

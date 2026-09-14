@@ -33,7 +33,8 @@ steps:
           --cpu=1 \
           --concurrency=10 \
           --min-instances=0 \
-          --max-instances=1
+          --max-instances=1 \
+          --update-env-vars=INFLIGHT_ORDER_RETRY_STATUS=429
 
 images:
   - "gcr.io/$PROJECT_ID/dys-sub-ml-orders-v2:$SHORT_SHA"
