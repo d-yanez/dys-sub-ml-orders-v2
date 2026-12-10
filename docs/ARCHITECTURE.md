@@ -19,6 +19,9 @@ Procesa eventos de Mercado Libre (`orders_v2`) y ejecuta pipeline de enriquecimi
   - Orquestación completa por fases.
 - `src/services/*`
   - Integración ML (`mlService`), stock (`stockService`), builders Telegram.
+- `src/infrastructure/reservationRefreshPublisher.js`
+  - Publisher Pub/Sub del evento de refresh de reservas (`reservation.refresh.requested`, contrato C4).
+  - No-op cuando `RESERVATION_REFRESH_TOPIC` está vacío o sin definir.
 - `src/repositories/*`
   - Persistencia de estado/eventos (`eventOrderLogs`, `order`) y locks (`processingLocks`).
 - `src/utils/*`
@@ -31,10 +34,11 @@ Procesa eventos de Mercado Libre (`orders_v2`) y ejecuta pipeline de enriquecimi
 4. Registra idempotencia en `eventOrderLogs`.
 5. Consulta ML order, shipment e item.
 6. Persiste/actualiza documento de orden.
-7. Consulta stock por `sku` con fallback a `skuVariant`.
-8. Envía notificación Telegram con control de claim (single-send).
-9. Actualiza estado final y fases en `eventOrderLogs`.
-10. Responde ACK HTTP (`204` o `500`).
+7. Publica `reservation.refresh.requested` para el `orderId` (después del upsert y del enriquecimiento post-upsert; nunca si el upsert falló; fallas/timeouts del publish se loguean y se descartan).
+8. Consulta stock por `sku` con fallback a `skuVariant`.
+9. Envía notificación Telegram con control de claim (single-send).
+10. Actualiza estado final y fases en `eventOrderLogs`.
+11. Responde ACK HTTP (`204` o `500`).
 
 ## ACK semantics
 - `204`: mensaje confirmado (éxito, duplicado, inválido o no-retryable).
@@ -45,6 +49,7 @@ Procesa eventos de Mercado Libre (`orders_v2`) y ejecuta pipeline de enriquecimi
 - ML auth service (`ML_AUTH_BASE_URL`)
 - Stock API (`STOCK_BASE_URL`)
 - Telegram Bot API
+- Pub/Sub topic `topic-inventory-reservation-refresh` (`RESERVATION_REFRESH_TOPIC`; sin definir = publisher no-op)
 
 ## Key resilience controls
 - Retries por dependencia (`RETRY_MAX_ATTEMPTS_*`).
@@ -52,3 +57,4 @@ Procesa eventos de Mercado Libre (`orders_v2`) y ejecuta pipeline de enriquecimi
 - Budget total del proceso (`PROCESS_TOTAL_BUDGET_MS`).
 - Circuit breaker para stock (`STOCK_CIRCUIT_*`).
 - Lease lock para evitar carreras de procesamiento.
+- Publish de refresh con timeout acotado (`RESERVATION_REFRESH_PUBLISH_TIMEOUT_MS`, default 3000 ms) y falla silenciosa: nunca cambia el ACK ni el resultado del procesamiento.

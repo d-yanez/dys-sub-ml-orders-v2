@@ -3,8 +3,13 @@ const env = require('../config/env');
 const { createLogContext, updateLogContext, createLogger } = require('../infrastructure/logContext');
 const { sendTelegramNotification } = require('../infrastructure/telegramClient');
 const {
+  publishReservationRefreshRequested,
+  SOURCE: RESERVATION_REFRESH_SOURCE
+} = require('../infrastructure/reservationRefreshPublisher');
+const {
   registerOrderProcessing,
   isOrderEventRegistered,
+  resolveEventId,
   appendOrderPhase,
   updateOrderEventStatus,
   claimTelegramSend,
@@ -89,7 +94,63 @@ class ProcessMlOrderEventUseCase {
     let finalErrorSummary = null;
     let finalErrorDetails = null;
     let lockLease = null;
+    let orderUpserted = false;
+    let refreshPublishDone = false;
     const telegramClaimOwner = uuidv4();
+
+    const publishReservationRefreshOnce = async () => {
+      if (refreshPublishDone || !orderUpserted) {
+        return;
+      }
+      refreshPublishDone = true;
+      const startedAt = Date.now();
+
+      try {
+        const result = await publishReservationRefreshRequested({
+          orderId,
+          upstreamEventId: resolveEventId({ payload, messageId }),
+          occurredAt: new Date()
+        });
+
+        if (result && result.status === 'failed') {
+          log.error({
+            event: 'reservation_refresh_publish_failed',
+            phase: 'reservation_refresh',
+            status: 'ERROR',
+            orderId,
+            source: RESERVATION_REFRESH_SOURCE,
+            topic: result.topic || null,
+            elapsedMs: Date.now() - startedAt,
+            errorSummary: 'Failed to publish reservation refresh request',
+            errorDetails: result.error && result.error.message ? result.error.message : null
+          });
+          return;
+        }
+
+        if (result && result.status === 'published') {
+          log.info({
+            event: 'reservation_refresh_published',
+            phase: 'reservation_refresh',
+            status: 'SUCCESS',
+            orderId,
+            source: RESERVATION_REFRESH_SOURCE,
+            topic: result.topic,
+            elapsedMs: Date.now() - startedAt
+          });
+        }
+      } catch (error) {
+        log.error({
+          event: 'reservation_refresh_publish_failed',
+          phase: 'reservation_refresh',
+          status: 'ERROR',
+          orderId,
+          source: RESERVATION_REFRESH_SOURCE,
+          elapsedMs: Date.now() - startedAt,
+          errorSummary: 'Failed to publish reservation refresh request',
+          errorDetails: error && error.message ? error.message : null
+        });
+      }
+    };
 
     const recordPhase = async ({ phase, startedAt, attempts = 1, result, errorCode, errorSummary, errorDetails }) => {
       const entry = {
@@ -358,6 +419,7 @@ class ProcessMlOrderEventUseCase {
       updateLogContext(ctx, { packId: mappedOrder.packId || null });
 
       await upsertOrderDocument(mappedOrder);
+      orderUpserted = true;
       await recordPhase({
         phase: 'ml_order',
         startedAt: mlOrderStartedAt,
@@ -562,6 +624,8 @@ class ProcessMlOrderEventUseCase {
         });
       }
 
+      await publishReservationRefreshOnce();
+
       const preferredSku = mappedOrder.sku;
       effectiveSkuVariant = derivedSkuVariant || mappedOrder.skuVariant || null;
       const fallbackSku = effectiveSkuVariant && effectiveSkuVariant !== preferredSku ? effectiveSkuVariant : null;
@@ -711,6 +775,8 @@ class ProcessMlOrderEventUseCase {
         });
       }
     } catch (error) {
+      await publishReservationRefreshOnce();
+
       let classifiedError;
       if (error instanceof ProcessingError) {
         classifiedError = {
