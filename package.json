@@ -12,14 +12,14 @@
     "deps:policy:lockfile": "node -e \"const fs=require('fs');const f=fs.existsSync('pnpm-lock.yaml')?'pnpm-lock.yaml':(fs.existsSync('package-lock.json')?'package-lock.json':null); if(!f){console.log('no lockfile found');process.exit(0)} const t=fs.readFileSync(f,'utf8'); const hosts=new Set(); if(f==='package-lock.json'){ for(const m of t.matchAll(/\\\"(?:resolved|tarball)\\\"\\s*:\\s*\\\"https?:\\\\/\\\\/([^\\\\/\\\"\\\\s]+)/g)){ hosts.add(m[1]); } } else { for(const m of t.matchAll(/(?:resolved|tarball):\\s*https?:\\/\\/([^\\/\\s]+)/g)){ hosts.add(m[1]); } } const bad=[...hosts].filter(h=>h!=='registry.npmjs.org'); if(bad.length){console.error('Disallowed lockfile hosts:\\n'+bad.join('\\n'));process.exit(1)} console.log('lockfile host policy ok')\""
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.19.0"
   },
   "dependencies": {
     "@google-cloud/pubsub": "6.4.1",
-    "body-parser": "^1.20.2",
+    "body-parser": "^1.20.9",
     "dotenv": "^16.6.0",
-    "express": "^4.18.2",
-    "mongodb": "^6.12.0",
+    "express": "^4.22.3",
+    "mongodb": "^7.9.1",
     "uuid": "^9.0.1",
     "winston": "^3.17.0"
   },
@@ -29,9 +29,10 @@
   "packageManager": "pnpm@10.24.0",
   "pnpm": {
     "overrides": {
-      "brace-expansion": "5.0.9",
+      "brace-expansion": "5.0.13",
       "path-to-regexp": "0.1.13",
-      "picomatch": "2.3.2"
+      "picomatch": "2.3.2",
+      "proxy-addr": "2.0.8"
     }
   }
 }
