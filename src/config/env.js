@@ -44,7 +44,12 @@ const env = {
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
   telegramChatId: process.env.TELEGRAM_CHAT_ID || '',
   telegramCaptionLimit: parseIntOrDefault(process.env.TELEGRAM_CAPTION_LIMIT, 1024),
-  telegramTimeoutMs: parseIntOrDefault(process.env.TELEGRAM_TIMEOUT_MS, 5000)
+  telegramTimeoutMs: parseIntOrDefault(process.env.TELEGRAM_TIMEOUT_MS, 5000),
+  reservationRefreshTopic: process.env.RESERVATION_REFRESH_TOPIC || '',
+  reservationRefreshPublishTimeoutMs: parseIntOrDefault(
+    process.env.RESERVATION_REFRESH_PUBLISH_TIMEOUT_MS,
+    3000
+  )
 };
 
 module.exports = env;

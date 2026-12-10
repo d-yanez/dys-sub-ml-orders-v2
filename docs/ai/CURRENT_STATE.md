@@ -9,6 +9,7 @@
 - Enriquecimiento de orden con ML order/shipment/item.
 - En fase `ml_item`, se persiste `user_product_id` cuando ML item lo entrega con valor válido.
 - Lookup de stock con fallback `sku -> skuVariant`.
+- Publica `reservation.refresh.requested` (contrato C4) después del upsert de la orden y su enriquecimiento cuando `RESERVATION_REFRESH_TOPIC` está definido; sin tópico es no-op y las fallas del publish se descartan sin cambiar el ACK.
 - Circuit breaker de stock activo.
 - Telegram con claim para envío único.
 

@@ -41,6 +41,12 @@ async function runProcessFlow({ shipmentPayload, enrichmentResult, fulfilled = n
       return {
         registerOrderProcessing: async () => ({ inserted: true, selector: { orderId: '2000017470612098' } }),
         isOrderEventRegistered: async () => false,
+        resolveEventId: ({ payload, messageId }) => {
+          if (payload && payload._id) {
+            return `payload:${payload._id}`;
+          }
+          return messageId ? `pubsub:${messageId}` : null;
+        },
         appendOrderPhase: async () => {},
         updateOrderEventStatus: async () => {},
         claimTelegramSend: async () => true,
